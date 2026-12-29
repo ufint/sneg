@@ -1,0 +1,25 @@
+<!doctype html><html lang="ru"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Зимняя открытка</title>
+<style>body{background:radial-gradient(ellipse at 50% 35%,#29486b,#0a182e 75%);margin:0;display:grid;place-items:center;min-height:100svh;color:ivory;text-align:center;font:16px system-ui}h1{font:italic 38px Georgia;color:#ffdcac}input,button{box-sizing:border-box;width:260px;display:block;margin:14px auto;padding:15px;border-radius:28px;border:none;text-align:center;font:17px system-ui}button{background:#ffdaad;color:#182844;cursor:pointer}p{min-height:2em}</style>
+<form>✦　 ❄　 ✦<h1>привет, сюда пароль</h1><input type=password required placeholder="пароль" aria-label="пароль" autocomplete="off"><button>открыть открытку</button><p role=status></p></form>
+<script>
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault()
+ const [field,btn]=e.target.elements,info=document.querySelector('p'),sub=crypto.subtle
+ btn.disabled=true;info.textContent='Открываю…'
+ try{
+ async function read(n){let r=await fetch('./'+n+'.bin');if(!r.ok)throw Error();return new Uint8Array(await r.arrayBuffer())}
+ let b=await read('index.html'),base=await sub.importKey('raw',new TextEncoder().encode(field.value.trim()),'PBKDF2',false,['deriveKey'])
+ let key=await sub.deriveKey({name:'PBKDF2',salt:b.slice(0,16),iterations:900000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt'])
+ const decode=d=>sub.decrypt({name:'AES-GCM',iv:d.slice(16,28)},key,d.slice(28))
+ let html=new TextDecoder().decode(await decode(b))
+ const urls={}
+ await Promise.all(['hand.png','sofa.png',...Array.from({length:12},(_,i)=>i+(i<10?'.webp':'.mp4'))].map(async n=>{
+ let type=n.endsWith('mp4')?'video/mp4':n.endsWith('png')?'image/png':'image/webp'
+ urls[n]=URL.createObjectURL(new Blob([await decode(await read(n))],{type}))
+ }))
+ html=html.replace('src="0.webp"','src="'+urls['0.webp']+'"').replace('const message =','const media='+JSON.stringify(urls)+';const message =').replace("el.src=id+(v?'.mp4':'.webp')","el.src=media[id+(v?'.mp4':'.webp')]").replace(/meme.src=([^;\n]+)/,'meme.src=media[$1]')
+ document.open();document.write(html);document.close()
+ }catch(err){info.textContent=err.name==='OperationError'?'Проверь пароль':'Ошибка загрузки. Попробуй ещё раз';btn.disabled=false}
+}
+</script></html>
+
