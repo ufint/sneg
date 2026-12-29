@@ -135,7 +135,7 @@ document.querySelector('form').onsubmit=async e=>{
  const [field,btn]=e.target.elements,info=document.querySelector('p'),sub=crypto.subtle
  btn.disabled=true;info.textContent='Открываю…'
  try{
- async function read(n){let r=await fetch('./'+n+'.bin'+(n==='index.html'?'?v=widget2':''));if(!r.ok)throw Error();return new Uint8Array(await r.arrayBuffer())}
+ async function read(n){let r=await fetch('./'+n+'.bin'+(n==='index.html'?'?card='+Date.now():''));if(!r.ok)throw Error();return new Uint8Array(await r.arrayBuffer())}
  let b=await read('index.html'),base=await sub.importKey('raw',new TextEncoder().encode(field.value.trim()),'PBKDF2',false,['deriveKey'])
  let key=await sub.deriveKey({name:'PBKDF2',salt:b.slice(0,16),iterations:900000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt'])
  const decode=d=>sub.decrypt({name:'AES-GCM',iv:d.slice(16,28)},key,d.slice(28))
